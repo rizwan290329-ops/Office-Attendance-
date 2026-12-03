@@ -73,8 +73,8 @@
         <button onclick="detectCurrentLocation()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shadow-lg shadow-indigo-600/20">
           Refresh Location / Office Verify
         </button>
-        <button onclick="promptSetCurrentOfficeLocation()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-xs transition">
-          Admin: Lock Current Office (25m / Wi-Fi)
+        <button onclick="openAdminLocationPromptModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-xs transition">
+          Admin: Select / Update Live Office GPS (25m)
         </button>
       </div>
     </div>
@@ -228,6 +228,51 @@
         </button>
         <button onclick="submitPinVerification()" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">
           Verify PIN
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Live GPS Notification / Selection Modal After PIN Verification -->
+  <div id="adminGpsSelectModal" class="hidden fixed inset-0 z-[88] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-navy-900 border border-indigo-500/40 rounded-2xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+          Admin Verified • Live GPS Prompt
+        </span>
+        <button onclick="closeAdminGpsSelectModal()" class="text-xs text-slate-400 hover:text-white">Close</button>
+      </div>
+
+      <h3 class="text-lg font-extrabold text-white mt-2">Select Live Office GPS Location</h3>
+      <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+        Abhi aapki live GPS location fetch ki ja rahi hai. Office mein khare ho kar is live GPS ko Office (25m) ke liye select/lock karein.
+      </p>
+
+      <div class="mt-4 bg-navy-950 border border-slate-800 rounded-xl p-3.5 text-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Live GPS Status:</span>
+          <span id="modalLiveGpsStatus" class="font-semibold text-amber-300">Fetching live GPS...</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Current Latitude:</span>
+          <span id="modalLiveLat" class="font-mono text-slate-200">--</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Current Longitude:</span>
+          <span id="modalLiveLng" class="font-mono text-slate-200">--</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">GPS Accuracy:</span>
+          <span id="modalLiveAccuracy" class="font-mono text-emerald-400">--</span>
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
+        <button onclick="fetchFreshLiveGpsForModal()" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">
+          Refresh Live GPS
+        </button>
+        <button onclick="confirmSelectLiveOfficeGps()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-lg shadow-emerald-600/20">
+          Select This Office GPS (25m)
         </button>
       </div>
     </div>
@@ -500,9 +545,16 @@
 
     window.__applyRemoteState = (parsed) => {
       if (!parsed || typeof parsed !== 'object') return;
+      const incomingOffice = parsed.officeLocation || null;
+      const shouldKeepClearedOffice =
+        appState.officeLocation === null &&
+        incomingOffice &&
+        Math.abs(incomingOffice.lat - 32.9425) < 0.05 &&
+        Math.abs(incomingOffice.lng - 73.7257) < 0.05;
+
       appState = {
         adminPin: parsed.adminPin || '0000',
-        officeLocation: parsed.officeLocation || null,
+        officeLocation: shouldKeepClearedOffice ? null : incomingOffice,
         officeIpPrefix: parsed.officeIpPrefix || OFFICE_IP_PREFIX,
         members: Array.isArray(parsed.members) && parsed.members.length ? parsed.members : DEFAULT_STATE.members,
         logs: Array.isArray(parsed.logs) ? parsed.logs : []
@@ -564,17 +616,14 @@
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           const accuracy = Math.round(pos.coords.accuracy || 0);
-          let dist = 0;
+          let dist = null;
 
           if (appState.officeLocation) {
             dist = Math.round(
               calculateDistanceMeters(lat, lng, appState.officeLocation.lat, appState.officeLocation.lng)
             );
           } else {
-            appState.officeLocation = { lat, lng };
-            saveAppState();
-            dist = 0;
-            showToast('Current GPS location (25m) automatically lock ho gayi!', 'success');
+            dist = 9999;
           }
 
           currentGps = {
@@ -643,9 +692,83 @@
     }
 
     function promptSetCurrentOfficeLocation() {
-      openPinModal('Admin Verification', 'Enter Admin PIN to lock current Office Location / Wi-Fi', {
+      openPinModal('Admin Verification', 'Enter Admin PIN to open Live GPS Office Selector', {
         type: 'SET_OFFICE_LOCATION'
       });
+    }
+
+    function openAdminLocationPromptModal() {
+      openPinModal('Admin PIN Required', 'Admin PIN darj karein taake live GPS location select kar sakein', {
+        type: 'SET_OFFICE_LOCATION'
+      });
+    }
+
+    function closeAdminGpsSelectModal() {
+      document.getElementById('adminGpsSelectModal').classList.add('hidden');
+    }
+
+    function syncLiveGpsModalUI(stateText, colorClass = 'text-amber-300') {
+      const statusEl = document.getElementById('modalLiveGpsStatus');
+      const latEl = document.getElementById('modalLiveLat');
+      const lngEl = document.getElementById('modalLiveLng');
+      const accEl = document.getElementById('modalLiveAccuracy');
+      if (!statusEl) return;
+
+      statusEl.textContent = stateText;
+      statusEl.className = `font-semibold ${colorClass}`;
+      latEl.textContent = currentGps.lat !== null ? currentGps.lat.toFixed(6) : '--';
+      lngEl.textContent = currentGps.lng !== null ? currentGps.lng.toFixed(6) : '--';
+      accEl.textContent = currentGps.accuracy !== null ? `±${currentGps.accuracy}m` : '--';
+    }
+
+    function fetchFreshLiveGpsForModal() {
+      syncLiveGpsModalUI('Fetching fresh live GPS...', 'text-amber-300');
+      if (!navigator.geolocation) {
+        syncLiveGpsModalUI('GPS not supported on device', 'text-rose-400');
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          currentGps.lat = pos.coords.latitude;
+          currentGps.lng = pos.coords.longitude;
+          currentGps.accuracy = Math.round(pos.coords.accuracy || 0);
+          currentGps.error = null;
+          if (appState.officeLocation) {
+            currentGps.distanceMeters = Math.round(
+              calculateDistanceMeters(
+                currentGps.lat,
+                currentGps.lng,
+                appState.officeLocation.lat,
+                appState.officeLocation.lng
+              )
+            );
+          }
+          syncLiveGpsModalUI('Live GPS Ready to Select', 'text-emerald-400');
+          showToast('Live GPS location update ho gayi!', 'info');
+        },
+        (err) => {
+          currentGps.error = err.message || 'Location permission denied';
+          syncLiveGpsModalUI(currentGps.error, 'text-rose-400');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    function confirmSelectLiveOfficeGps() {
+      if (currentGps.lat === null || currentGps.lng === null) {
+        showToast('Pehle live GPS location fetch hone dein ya Refresh Live GPS dabayein.', 'error');
+        return;
+      }
+      appState.officeLocation = { lat: currentGps.lat, lng: currentGps.lng };
+      currentGps.distanceMeters = 0;
+      saveAppState();
+      closeAdminGpsSelectModal();
+      evaluateAccessGate();
+      if (!document.getElementById('adminModal').classList.contains('hidden')) {
+        renderAdminPanel();
+      }
+      showToast('Nayi Live Office GPS (25m) select aur lock ho gayi!', 'success');
     }
 
     function updateOfficeLocationToCurrentSpot() {
@@ -703,7 +826,9 @@
           document.getElementById('adminModal').classList.remove('hidden');
           renderAdminPanel();
         } else if (actionType === 'SET_OFFICE_LOCATION') {
-          updateOfficeLocationToCurrentSpot();
+          document.getElementById('adminGpsSelectModal').classList.remove('hidden');
+          syncLiveGpsModalUI('Fetching live GPS...', 'text-amber-300');
+          fetchFreshLiveGpsForModal();
         }
         return;
       }
