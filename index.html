@@ -73,12 +73,14 @@
         <button onclick="detectCurrentLocation()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shadow-lg shadow-indigo-600/20">
           Refresh Location / Office Verify
         </button>
-        <button id="lockAbsentBtn" onclick="openAbsentPinModalFromLock()" class="w-full py-3 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs transition shadow-md">
-          Absent? Mark Absent with PIN (No App Open)
-        </button>
-        <button onclick="openAdminLocationPromptModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-xs transition">
-          Admin: Select / Update Live Office GPS (25m)
-        </button>
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <button id="lockAbsentBtn" onclick="openAbsentPinModalFromLock()" class="py-1.5 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-semibold text-[11px] transition">
+            Mark Absent (PIN)
+          </button>
+          <button onclick="openAdminLocationPromptModal()" class="py-1.5 px-3 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] transition">
+            Admin PIN
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -105,11 +107,11 @@
       </p>
 
       <div class="mt-5 grid grid-cols-2 gap-2.5">
-        <button onclick="closeAbsentPinModal()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
-          Cancel
+        <button id="lockAbsentBtn" onclick="openAbsentPinModalFromLock()" class="w-full py-3 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs transition shadow-md">
+          Absent? Mark Absent with PIN (No App Open)
         </button>
-        <button onclick="submitAbsentPin()" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white">
-          Mark Absent
+        <button onclick="openAdminLocationPromptModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-xs transition">
+          Admin PIN
         </button>
       </div>
     </div>
@@ -526,8 +528,14 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
+        // Prefer anonymous auth for standalone/custom Firebase config so host custom tokens don't mismatch
+        const useCustomConfig = Boolean(CUSTOM_FIREBASE_CONFIG && CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.projectId);
+        if (!useCustomConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          try {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } catch (tokenErr) {
+            await signInAnonymously(auth);
+          }
         } else {
           await signInAnonymously(auth);
         }
@@ -603,6 +611,7 @@
     let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
     let currentGps = { lat: null, lng: null, accuracy: null, distanceMeters: null, error: null, currentIp: null, ipVerified: false };
     let pendingPinAction = null;
+    let adminBypassUnlocked = false;
     let activeSelfieMemberId = null;
     let activeStream = null;
     let facingMode = 'user';
@@ -724,6 +733,13 @@
       const subtitleEl = document.getElementById('lockSubtitle');
       const badge = document.getElementById('headerDistanceBadge');
 
+      if (adminBypassUnlocked) {
+        overlay.classList.add('hidden');
+        mainApp.classList.remove('hidden');
+        if (badge) badge.textContent = 'Admin PIN Unlocked (No GPS)';
+        return;
+      }
+
       if (currentGps.lat !== null && currentGps.distanceMeters !== null) {
         coordsEl.textContent = `${currentGps.lat.toFixed(5)}, ${currentGps.lng.toFixed(5)}`;
         distEl.textContent = `${currentGps.distanceMeters} meters`;
@@ -764,14 +780,14 @@
     }
 
     function promptSetCurrentOfficeLocation() {
-      openPinModal('Admin Verification', 'Enter Admin PIN to open Live GPS Office Selector', {
-        type: 'SET_OFFICE_LOCATION'
+      openPinModal('Admin PIN Bypass', 'Enter Admin PIN to open app without GPS', {
+        type: 'ADMIN_UNLOCK_NO_GPS'
       });
     }
 
     function openAdminLocationPromptModal() {
-      openPinModal('Admin PIN Required', 'Admin PIN darj karein taake live GPS location select kar sakein', {
-        type: 'SET_OFFICE_LOCATION'
+      openPinModal('Admin PIN Access', 'Enter Admin PIN to open app without GPS', {
+        type: 'ADMIN_UNLOCK_NO_GPS'
       });
     }
 
@@ -939,11 +955,7 @@
     }
 
     function submitPinVerification() {
-      const entered = document.getElementById('pinInput').value.trim();
-      const errEl = document.getElementById('pinErrorMsg');
-      if (!pendingPinAction) return;
-
-      if (pendingPinAction.type === 'ADMIN_ACCESS' || pendingPinAction.type === 'SET_OFFICE_LOCATION') {
+      if (pendingPinAction.type === 'ADMIN_ACCESS' || pendingPinAction.type === 'SET_OFFICE_LOCATION' || pendingPinAction.type === 'ADMIN_UNLOCK_NO_GPS') {
         if (entered !== appState.adminPin) {
           errEl.classList.remove('hidden');
           return;
@@ -953,6 +965,10 @@
         if (actionType === 'ADMIN_ACCESS') {
           document.getElementById('adminModal').classList.remove('hidden');
           renderAdminPanel();
+        } else if (actionType === 'ADMIN_UNLOCK_NO_GPS') {
+          adminBypassUnlocked = true;
+          evaluateAccessGate();
+          showToast('Admin PIN verified — opened without GPS.', 'success');
         } else if (actionType === 'SET_OFFICE_LOCATION') {
           document.getElementById('adminGpsSelectModal').classList.remove('hidden');
           syncLiveGpsModalUI('Fetching live GPS...', 'text-amber-300');
