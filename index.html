@@ -28,10 +28,8 @@
   </script>
 </head>
 <body class="bg-navy-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
-  <!-- Toast Container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <!-- 25m GPS Geofence Lock Screen -->
   <div id="gpsLockOverlay" class="fixed inset-0 z-[70] bg-navy-950/98 backdrop-blur-xl flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-navy-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl text-center">
       <div class="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mx-auto mb-5">
@@ -52,7 +50,6 @@
         Yeh system sirf office ke 25 meter ke andar open hota hai. GPS location verify ki ja rahi hai...
       </p>
 
-      <!-- Live GPS Telemetry Box -->
       <div class="mt-5 bg-navy-950 border border-slate-800 rounded-xl p-4 text-left space-y-2 text-xs">
         <div class="flex items-center justify-between">
           <span class="text-slate-400">Verification Mode:</span>
@@ -83,9 +80,7 @@
     </div>
   </div>
 
-  <!-- Main Application Shell -->
   <div id="mainAppContainer" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-    <!-- Top Header -->
     <header class="bg-navy-900 border border-slate-800/90 rounded-2xl p-4 sm:p-6 mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 shadow-xl">
       <div>
         <div class="flex items-center gap-2.5 flex-wrap">
@@ -95,6 +90,9 @@
           </span>
           <span id="headerDistanceBadge" class="text-xs font-mono text-slate-400 bg-navy-950 border border-slate-800 px-2.5 py-1 rounded-lg">
             0m from Office
+          </span>
+          <span id="cloudSyncBadge" class="text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+            Local Mode
           </span>
         </div>
         <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-2 tracking-tight">
@@ -113,7 +111,6 @@
       </div>
     </header>
 
-    <!-- Summary Stats -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
       <div class="bg-navy-900 border border-slate-800 rounded-2xl p-4">
         <p class="text-xs text-slate-400 font-medium">Total Team</p>
@@ -133,7 +130,6 @@
       </div>
     </section>
 
-    <!-- Team Roster Section -->
     <section class="bg-navy-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl mb-6">
       <div class="p-4 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -176,7 +172,6 @@
       </div>
     </section>
 
-    <!-- Audit Logs Section (No Selfies Shown Here) -->
     <section class="bg-navy-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
       <div class="p-4 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -211,7 +206,6 @@
     </section>
   </div>
 
-  <!-- PIN Verification Modal -->
   <div id="pinModal" class="hidden fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-navy-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
       <h3 id="pinModalTitle" class="text-lg font-bold text-white">Enter 4-Digit PIN</h3>
@@ -239,7 +233,6 @@
     </div>
   </div>
 
-  <!-- Mandatory Live Camera Selfie Modal (No Skip Option) -->
   <div id="selfieModal" class="hidden fixed inset-0 z-[85] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-navy-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
@@ -286,7 +279,6 @@
     </div>
   </div>
 
-  <!-- Admin Panel & Admin-Only Selfie Vault Modal -->
   <div id="adminModal" class="hidden fixed inset-0 z-[85] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-navy-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-4 border-b border-slate-800">
@@ -299,7 +291,6 @@
         </button>
       </div>
 
-      <!-- Admin-Only Selfie Vault -->
       <div class="mt-5">
         <div class="flex items-center justify-between mb-3">
           <h4 class="text-sm font-bold text-amber-300">Admin-Only Check-In Selfies</h4>
@@ -308,7 +299,6 @@
         <div id="adminSelfieGallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 bg-navy-950 border border-slate-800 rounded-xl p-3.5 max-h-72 overflow-y-auto"></div>
       </div>
 
-      <!-- Office 25m Location & Team Management -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
         <div class="bg-navy-950 border border-slate-800 rounded-xl p-4 space-y-3">
           <h4 class="text-sm font-bold text-white">Office 25m GPS Location</h4>
@@ -337,7 +327,6 @@
         </div>
       </div>
 
-      <!-- Member PIN Directory (Admin Only) -->
       <div class="mt-5 bg-navy-950 border border-slate-800 rounded-xl p-4">
         <div class="flex items-center justify-between mb-2">
           <h4 class="text-sm font-bold text-white">Member Directory (Edit / Remove)</h4>
@@ -350,7 +339,6 @@
     </div>
   </div>
 
-  <!-- Edit Member Modal (Admin Only) -->
   <div id="editMemberModal" class="hidden fixed inset-0 z-[92] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-navy-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-3">
       <h3 class="text-lg font-bold text-white">Edit Team Member</h3>
@@ -379,7 +367,6 @@
     </div>
   </div>
 
-  <!-- Full-Size Selfie Preview Modal (Admin Only) -->
   <div id="photoViewerModal" class="hidden fixed inset-0 z-[95] bg-black/90 flex items-center justify-center p-4" onclick="closePhotoViewer()">
     <div class="max-w-lg w-full bg-navy-900 border border-slate-700 rounded-2xl p-4" onclick="event.stopPropagation()">
       <img id="photoViewerImg" src="" alt="Selfie Full View" class="w-full rounded-xl object-cover max-h-[70vh]" />
@@ -390,14 +377,103 @@
     </div>
   </div>
 
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCYEIHuWEGxyQrUG_pwkQL80COomivL-44",
+      authDomain: "office-attendance-28e3c.firebaseapp.com",
+      projectId: "office-attendance-28e3c",
+      storageBucket: "office-attendance-28e3c.firebasestorage.app",
+      messagingSenderId: "870362791832",
+      appId: "1:870362791832:web:69d331203816ff143435ed"
+    };
+
+    window.__cloudSync = {
+      ready: false,
+      pushState: async () => {}
+    };
+
+    (async () => {
+      try {
+        let firebaseConfig = null;
+        if (CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.projectId) {
+          firebaseConfig = CUSTOM_FIREBASE_CONFIG;
+        } else if (typeof __firebase_config !== 'undefined') {
+          firebaseConfig = JSON.parse(__firebase_config);
+        }
+        if (!firebaseConfig) return;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'office-attendance-live';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (!user) return;
+
+        const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'attendance_state', 'shared_office');
+
+        window.__cloudSync.pushState = async (stateObj) => {
+          if (!auth.currentUser) return;
+          try {
+            await setDoc(stateDocRef, {
+              payload: JSON.stringify(stateObj),
+              updatedAt: Date.now()
+            });
+          } catch (err) {
+            console.error('Cloud save error:', err);
+          }
+        };
+
+        window.__cloudSync.ready = true;
+        const badge = document.getElementById('cloudSyncBadge');
+        if (badge) {
+          badge.textContent = 'Live Cloud Synced';
+          badge.className = 'text-xs font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg';
+        }
+
+        onSnapshot(
+          stateDocRef,
+          (snap) => {
+            if (snap.exists() && snap.data().payload) {
+              try {
+                const remoteState = JSON.parse(snap.data().payload);
+                if (typeof window.__applyRemoteState === 'function') {
+                  window.__applyRemoteState(remoteState);
+                }
+              } catch (e) {
+                console.error('Parse remote state error:', e);
+              }
+            } else if (typeof window.__getCurrentAppState === 'function') {
+              window.__cloudSync.pushState(window.__getCurrentAppState());
+            }
+          },
+          (err) => {
+            console.error('Cloud listener error:', err);
+          }
+        );
+      } catch (e) {
+        console.error('Cloud init skipped:', e);
+      }
+    })();
+  </script>
+
   <script>
-    const STORAGE_KEY = 'office_attendance_25m_v2';
     const ALLOWED_RADIUS_METERS = 25;
     const OFFICE_IP_PREFIX = '212.102.46.';
 
     const DEFAULT_STATE = {
       adminPin: '0000',
-      officeLocation: null, // Auto-locks to first detected location (25m radius)
+      officeLocation: null,
       officeIpPrefix: OFFICE_IP_PREFIX,
       members: [
         { id: 'm1', name: 'Rizwan', role: 'Team Member', pin: '1111' },
@@ -409,7 +485,7 @@
       logs: []
     };
 
-    let appState = loadAppState();
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
     let currentGps = { lat: null, lng: null, accuracy: null, distanceMeters: null, error: null, currentIp: null, ipVerified: false };
     let pendingPinAction = null;
     let activeSelfieMemberId = null;
@@ -420,28 +496,29 @@
     let usingFallbackCamera = false;
     let showPinsInAdmin = false;
 
-    function loadAppState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        const parsed = JSON.parse(raw);
-        return {
-          adminPin: parsed.adminPin || '0000',
-          officeLocation: parsed.officeLocation || null,
-          officeIpPrefix: parsed.officeIpPrefix || OFFICE_IP_PREFIX,
-          members: Array.isArray(parsed.members) && parsed.members.length ? parsed.members : DEFAULT_STATE.members,
-          logs: Array.isArray(parsed.logs) ? parsed.logs : []
-        };
-      } catch (e) {
-        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    window.__getCurrentAppState = () => appState;
+
+    window.__applyRemoteState = (parsed) => {
+      if (!parsed || typeof parsed !== 'object') return;
+      appState = {
+        adminPin: parsed.adminPin || '0000',
+        officeLocation: parsed.officeLocation || null,
+        officeIpPrefix: parsed.officeIpPrefix || OFFICE_IP_PREFIX,
+        members: Array.isArray(parsed.members) && parsed.members.length ? parsed.members : DEFAULT_STATE.members,
+        logs: Array.isArray(parsed.logs) ? parsed.logs : []
+      };
+      populateMemberFilter();
+      renderRosterTable();
+      renderAuditLogsTable();
+      if (!document.getElementById('adminModal').classList.contains('hidden')) {
+        renderAdminPanel();
       }
-    }
+      evaluateAccessGate();
+    };
 
     function saveAppState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        showToast('Storage limit reached; older photos may not persist.', 'error');
+      if (window.__cloudSync && window.__cloudSync.ready) {
+        window.__cloudSync.pushState(appState);
       }
     }
 
@@ -466,9 +543,7 @@
           const prefix = appState.officeIpPrefix || OFFICE_IP_PREFIX;
           currentGps.ipVerified = data.ip.startsWith(prefix);
         }
-      } catch (e) {
-        // Ignore network fetch errors
-      }
+      } catch (e) {}
       evaluateAccessGate();
     }
 
@@ -496,7 +571,6 @@
               calculateDistanceMeters(lat, lng, appState.officeLocation.lat, appState.officeLocation.lng)
             );
           } else {
-            // Automatically lock current location as Office Location (25m radius)
             appState.officeLocation = { lat, lng };
             saveAppState();
             dist = 0;
@@ -531,7 +605,6 @@
       const subtitleEl = document.getElementById('lockSubtitle');
       const badge = document.getElementById('headerDistanceBadge');
 
-      // 1. Check 25m GPS Geofence first if GPS coordinates are available
       if (currentGps.lat !== null && currentGps.distanceMeters !== null) {
         coordsEl.textContent = `${currentGps.lat.toFixed(5)}, ${currentGps.lng.toFixed(5)}`;
         distEl.textContent = `${currentGps.distanceMeters} meters`;
@@ -544,7 +617,6 @@
         }
       }
 
-      // 2. Fallback to Office Wi-Fi Subnet if laptop GPS is unavailable/blocked
       if (currentGps.ipVerified) {
         overlay.classList.add('hidden');
         mainApp.classList.remove('hidden');
@@ -552,7 +624,6 @@
         return;
       }
 
-      // 3. Otherwise keep locked
       overlay.classList.remove('hidden');
       mainApp.classList.add('hidden');
 
@@ -653,7 +724,6 @@
       }
     }
 
-    // Mandatory Camera Logic (No Skip Allowed)
     function openSelfieModalForMember(memberId) {
       const member = appState.members.find((m) => m.id === memberId);
       if (!member) return;
@@ -710,12 +780,9 @@
             badge.textContent = 'Live Camera Active';
             return;
           }
-        } catch (err) {
-          // Try next constraint fallback
-        }
+        } catch (err) {}
       }
 
-      // Backup Live Camera Stream on Canvas if hardware camera is unavailable in environment
       usingFallbackCamera = true;
       video.classList.add('hidden');
       fallbackCanvas.classList.remove('hidden');
@@ -738,12 +805,10 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 640, 480);
 
-        // Reticle frame
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 3;
         ctx.strokeRect(160, 70, 320, 320);
 
-        // Avatar silhouette
         ctx.fillStyle = '#334155';
         ctx.beginPath();
         ctx.arc(320, 195, 55, 0, Math.PI * 2);
@@ -752,7 +817,6 @@
         ctx.arc(320, 345, 95, Math.PI, 0);
         ctx.fill();
 
-        // Live timestamp overlay
         ctx.fillStyle = '#10b981';
         ctx.beginPath();
         ctx.arc(36, 36, 7, 0, Math.PI * 2);
@@ -791,14 +855,13 @@
         ctx.drawImage(video, 0, 0, 480, 360);
       }
 
-      // Stamp time on photo
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
       ctx.fillRect(0, 326, 480, 34);
       ctx.fillStyle = '#ffffff';
       ctx.font = '12px monospace';
       ctx.fillText(`${formatTodayDate()} ${formatNowTime()} • 25m Office GPS`, 12, 347);
 
-      capturedPhotoDataUrl = capCanvas.toDataURL('image/jpeg', 0.72);
+      capturedPhotoDataUrl = capCanvas.toDataURL('image/jpeg', 0.45);
       previewImg.src = capturedPhotoDataUrl;
 
       stopSelfieCamera();
@@ -1002,7 +1065,6 @@
       if (current) select.value = current;
     }
 
-    // Admin Modal & Admin-Only Selfie Vault
     function openAdminModal() {
       openPinModal('Admin Access Required', 'Enter Master Admin PIN (Default: 0000) to view Selfies & Settings', {
         type: 'ADMIN_ACCESS'
@@ -1097,7 +1159,6 @@
       member.role = role;
       member.pin = pin;
 
-      // Update member name in existing attendance logs as well
       appState.logs.forEach((log) => {
         if (log.memberId === id) {
           log.memberName = name;
