@@ -73,7 +73,7 @@
         <button onclick="detectCurrentLocation()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shadow-lg shadow-indigo-600/20">
           Refresh Location / Office Verify
         </button>
-        <button onclick="openAbsentPinModal()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-semibold text-xs transition">
+        <button id="lockAbsentBtn" onclick="openAbsentPinModalFromLock()" class="w-full py-3 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold text-xs transition shadow-md">
           Absent? Mark Absent with PIN (No App Open)
         </button>
         <button onclick="openAdminLocationPromptModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-xs transition">
@@ -84,8 +84,8 @@
   </div>
 
   <!-- Absent With PIN Modal (Accessible on Lock Screen Without Opening Main App) -->
-  <div id="absentPinModal" class="hidden fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-navy-900 border border-amber-500/30 rounded-2xl p-6 shadow-2xl">
+  <div id="absentPinModal" class="hidden fixed inset-0 z-[95] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-navy-900 border border-amber-500/40 rounded-2xl p-6 shadow-2xl">
       <h3 class="text-lg font-bold text-white">Mark Absent (4-Digit PIN)</h3>
       <p class="text-xs text-slate-400 mt-1">
         Enter your 4-digit member PIN to mark today's attendance as Absent without opening the main app.
@@ -745,6 +745,8 @@
 
       overlay.classList.remove('hidden');
       mainApp.classList.add('hidden');
+      const absentBtn = document.getElementById('lockAbsentBtn');
+      if (absentBtn) absentBtn.classList.remove('hidden');
 
       if (currentGps.lat !== null && currentGps.distanceMeters > ALLOWED_RADIUS_METERS) {
         statusEl.textContent = 'Outside 25m Range';
@@ -775,14 +777,19 @@
 
     function openAbsentPinModal() {
       const input = document.getElementById('absentPinInput');
+      if (!input) return;
       input.value = '';
-      document.getElementById('absentPinErrorMsg').classList.add('hidden');
-      document.getElementById('absentPinModal').classList.remove('hidden');
+      document.getElementById('absentPinErrorMsg')?.classList.add('hidden');
+      document.getElementById('absentPinModal')?.classList.remove('hidden');
       setTimeout(() => input.focus(), 50);
     }
 
+    function openAbsentPinModalFromLock() {
+      openAbsentPinModal();
+    }
+
     function closeAbsentPinModal() {
-      document.getElementById('absentPinModal').classList.add('hidden');
+      document.getElementById('absentPinModal')?.classList.add('hidden');
     }
 
     function submitAbsentPin() {
@@ -791,13 +798,13 @@
       const member = appState.members.find((m) => m.pin === enteredPin);
 
       if (!member) {
-        errEl.classList.remove('hidden');
+        if (errEl) errEl.classList.remove('hidden');
         return;
       }
 
       const today = formatTodayDate();
       const existingAbsent = appState.logs.find(
-        (l) => l.memberId === member.id && l.date === today && l.status === 'ABSENT'
+        (l) => l.memberId === member.id && l.date === today && (l.status === 'ABSENT' || l.statusType === 'ABSENT')
       );
 
       if (!existingAbsent) {
@@ -807,6 +814,7 @@
           memberName: member.name,
           date: today,
           status: 'ABSENT',
+          statusType: 'ABSENT',
           checkInTimestamp: null,
           checkInTime: 'Absent',
           checkOutTimestamp: null,
