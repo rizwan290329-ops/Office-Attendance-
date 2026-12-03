@@ -955,9 +955,16 @@
     }
 
     function submitPinVerification() {
+      const inputEl = document.getElementById('pinInput');
+      const errEl = document.getElementById('pinErrorMsg');
+      const entered = (inputEl ? inputEl.value : '').trim();
+
+      if (errEl) errEl.classList.add('hidden');
+      if (!pendingPinAction) return;
+
       if (pendingPinAction.type === 'ADMIN_ACCESS' || pendingPinAction.type === 'SET_OFFICE_LOCATION' || pendingPinAction.type === 'ADMIN_UNLOCK_NO_GPS') {
         if (entered !== appState.adminPin) {
-          errEl.classList.remove('hidden');
+          if (errEl) errEl.classList.remove('hidden');
           return;
         }
         const actionType = pendingPinAction.type;
@@ -979,7 +986,7 @@
 
       const member = appState.members.find((m) => m.id === pendingPinAction.memberId);
       if (!member || entered !== member.pin) {
-        errEl.classList.remove('hidden');
+        if (errEl) errEl.classList.remove('hidden');
         return;
       }
 
