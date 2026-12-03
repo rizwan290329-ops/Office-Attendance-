@@ -27,7 +27,7 @@
     };
   </script>
 </head>
-<body class="bg-navy-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+<body class="bg-navy-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-indigo-500 selection:text-white cursor-default">
   <div id="toastContainer" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <div id="gpsLockOverlay" class="fixed inset-0 z-[70] bg-navy-950/98 backdrop-blur-xl flex items-center justify-center p-4">
@@ -70,14 +70,14 @@
       </div>
 
       <div class="mt-6 flex flex-col gap-2.5">
-        <button onclick="detectCurrentLocation()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shadow-lg shadow-indigo-600/20">
+        <button onclick="detectCurrentLocation()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shadow-lg shadow-indigo-600/20 cursor-pointer">
           Refresh Location / Office Verify
         </button>
         <div class="flex items-center justify-between gap-2 pt-0.5">
-          <button id="lockAbsentBtn" onclick="openAbsentPinModalFromLock()" class="py-1.5 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-semibold text-[11px] transition">
+          <button id="lockAbsentBtn" onclick="openAbsentPinModalFromLock()" class="py-1.5 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-semibold text-[11px] transition cursor-pointer">
             Mark Absent (PIN)
           </button>
-          <button onclick="openAdminLocationPromptModal()" class="py-1.5 px-3 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] transition">
+          <button onclick="openAdminLocationPromptModal()" class="py-1.5 px-3 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-300 font-medium text-[11px] transition cursor-pointer">
             Admin PIN
           </button>
         </div>
@@ -594,10 +594,20 @@
     const ALLOWED_RADIUS_METERS = 25;
     const OFFICE_IP_PREFIX = '212.102.46.';
 
+    function stripLastIpDigit(ipStr) {
+      if (!ipStr || typeof ipStr !== 'string') return '';
+      const cleanIp = ipStr.trim();
+      const parts = cleanIp.split('.');
+      if (parts.length === 4) {
+        return `${parts[0]}.${parts[1]}.${parts[2]}.`;
+      }
+      return cleanIp;
+    }
+
     const DEFAULT_STATE = {
       adminPin: '0000',
       officeLocation: null,
-      officeIpPrefix: OFFICE_IP_PREFIX,
+      officeIpPrefix: '',
       members: [
         { id: 'm1', name: 'Rizwan', role: 'Team Member', pin: '1111' },
         { id: 'm2', name: 'Awais', role: 'Team Member', pin: '2222' },
@@ -631,13 +641,18 @@
         Math.abs(incomingOffice.lat - 32.9425) < 0.05 &&
         Math.abs(incomingOffice.lng - 73.7257) < 0.05;
 
+      const normalizedIpPrefix = stripLastIpDigit(parsed.officeIpPrefix || '');
+
       appState = {
         adminPin: parsed.adminPin || '0000',
         officeLocation: shouldKeepClearedOffice ? null : incomingOffice,
-        officeIpPrefix: parsed.officeIpPrefix || OFFICE_IP_PREFIX,
+        officeIpPrefix: normalizedIpPrefix,
         members: Array.isArray(parsed.members) && parsed.members.length ? parsed.members : DEFAULT_STATE.members,
         logs: Array.isArray(parsed.logs) ? parsed.logs : []
       };
+      if (currentGps.currentIp && appState.officeIpPrefix) {
+        currentGps.ipVerified = currentGps.currentIp.startsWith(appState.officeIpPrefix);
+      }
       populateMemberFilter();
       renderRosterTable();
       renderAuditLogsTable();
@@ -671,8 +686,8 @@
         const data = await res.json();
         if (data && data.ip) {
           currentGps.currentIp = data.ip;
-          const prefix = appState.officeIpPrefix || OFFICE_IP_PREFIX;
-          currentGps.ipVerified = data.ip.startsWith(prefix);
+          const prefix = stripLastIpDigit(appState.officeIpPrefix || '');
+          currentGps.ipVerified = prefix ? data.ip.startsWith(prefix) : false;
         }
       } catch (e) {}
       evaluateAccessGate();
@@ -680,7 +695,10 @@
 
     function detectCurrentLocation() {
       const statusEl = document.getElementById('lockGpsStatus');
-      if (statusEl) statusEl.textContent = 'Verifying GPS & Office Net...';
+      if (statusEl) {
+        statusEl.textContent = 'Checking GPS & Office Net...';
+        statusEl.className = 'font-semibold text-amber-300';
+      }
 
       verifyOfficeIpFallback();
 
@@ -690,8 +708,16 @@
         return;
       }
 
+      const gpsGuardTimer = setTimeout(() => {
+        if (currentGps.lat === null && !currentGps.error) {
+          currentGps.error = 'GPS timed out — use Office Wi-Fi or Admin PIN.';
+          evaluateAccessGate();
+        }
+      }, 6500);
+
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          clearTimeout(gpsGuardTimer);
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
           const accuracy = Math.round(pos.coords.accuracy || 0);
@@ -716,10 +742,11 @@
           evaluateAccessGate();
         },
         (err) => {
-          currentGps.error = err.message || 'GPS unavailable on this laptop.';
+          clearTimeout(gpsGuardTimer);
+          currentGps.error = err.message || 'GPS unavailable on this device.';
           evaluateAccessGate();
         },
-        { enableHighAccuracy: false, timeout: 7000, maximumAge: 30000 }
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 30000 }
       );
     }
 
@@ -772,10 +799,11 @@
       } else {
         statusEl.textContent = 'Office Wi-Fi / GPS Required';
         statusEl.className = 'font-semibold text-rose-400';
-        distEl.textContent = currentGps.currentIp ? `IP: ${currentGps.currentIp}` : 'Waiting...';
+        const ipWithoutLast = stripLastIpDigit(currentGps.currentIp || '');
+        distEl.textContent = ipWithoutLast ? `IP Net: ${ipWithoutLast}x` : 'Waiting...';
         coordsEl.textContent = currentGps.error || 'Checking location...';
         titleEl.textContent = 'Please Connect to Office Network or Location';
-        subtitleEl.textContent = 'GPS is unavailable on this laptop; connect to Office Wi-Fi (212.102.46.x) or use 25m GPS on mobile.';
+        subtitleEl.textContent = 'GPS is unavailable on this laptop; connect to Office Wi-Fi or use 25m GPS on mobile.';
       }
     }
 
@@ -905,6 +933,10 @@
         return;
       }
       appState.officeLocation = { lat: currentGps.lat, lng: currentGps.lng };
+      if (currentGps.currentIp) {
+        appState.officeIpPrefix = stripLastIpDigit(currentGps.currentIp);
+        currentGps.ipVerified = true;
+      }
       currentGps.distanceMeters = 0;
       saveAppState();
       closeAdminGpsSelectModal();
@@ -912,7 +944,7 @@
       if (!document.getElementById('adminModal').classList.contains('hidden')) {
         renderAdminPanel();
       }
-      showToast('New Live Office GPS (25m) selected and locked!', 'success');
+      showToast('New Live Office GPS (25m) & IP (without last digit) set from this device!', 'success');
     }
 
     function updateOfficeLocationToCurrentSpot() {
@@ -922,11 +954,9 @@
         updated = true;
       }
       if (currentGps.currentIp) {
-        const parts = currentGps.currentIp.split('.');
-        if (parts.length === 4) {
-          appState.officeIpPrefix = `${parts[0]}.${parts[1]}.${parts[2]}.`;
-          updated = true;
-        }
+        appState.officeIpPrefix = stripLastIpDigit(currentGps.currentIp);
+        currentGps.ipVerified = true;
+        updated = true;
       }
       if (!updated) {
         showToast('GPS or network info has not been detected yet.', 'error');
@@ -935,7 +965,7 @@
       saveAppState();
       detectCurrentLocation();
       renderAdminPanel();
-      showToast('Current Office (25m GPS + Wi-Fi Subnet) locked!', 'success');
+      showToast('Current device GPS (25m) & IP (last digit removed) locked!', 'success');
     }
 
     function openPinModal(title, subtitle, action) {
@@ -974,18 +1004,24 @@
           renderAdminPanel();
         } else if (actionType === 'ADMIN_UNLOCK_NO_GPS') {
           adminBypassUnlocked = true;
+          appState.officeLocation = null;
+          appState.officeIpPrefix = '';
+          currentGps.ipVerified = false;
+          currentGps.distanceMeters = null;
+          saveAppState();
           evaluateAccessGate();
-          showToast('Admin PIN verified — opened without GPS.', 'success');
-        } else if (actionType === 'SET_OFFICE_LOCATION') {
           document.getElementById('adminGpsSelectModal').classList.remove('hidden');
-          syncLiveGpsModalUI('Fetching live GPS...', 'text-amber-300');
+          syncLiveGpsModalUI('Fetching live GPS from this device...', 'text-amber-300');
           fetchFreshLiveGpsForModal();
+          showToast('Previous location reset! Select live GPS from this device.', 'success');
+        } else if (actionType === 'SET_OFFICE_LOCATION') {
+          updateOfficeLocationToCurrentSpot();
         }
         return;
       }
 
-      const member = appState.members.find((m) => m.id === pendingPinAction.memberId);
-      if (!member || entered !== member.pin) {
+      const member = appState.members.find((m) => m.pin === entered);
+      if (!member) {
         if (errEl) errEl.classList.remove('hidden');
         return;
       }
